@@ -1,0 +1,47 @@
+Silver Layer
+ 
+The Silver layer should refine the Bronze data by applying data cleansing, standardization, data quality validations, deduplication, and business transformations to produce a clean, type-consistent dataset suitable for downstream Gold transformations.
+ 
+The table must be written to the hello catalog and silver schema using truncate-insert.
+ 
+Source
+ 
+hello.bronze.us_population
+ 
+Target
+ 
+hello.silver.us_population
+ 
+Expected Columns stateName — string countyName — string race — string sex — string minAge — int maxAge — int population — int year — int ageGroup — string populationCategory — string ageRange — int adjustedPopulation — int
+ 
+Logic
+Remove leading and trailing spaces from stateName, countyName, race, and sex.
+Convert stateName and countyName to title case.
+Convert race and sex to uppercase.
+If race is NULL or empty, replace it with "SOME OTHER RACE ALONE".
+If sex is NULL or empty, replace it with "NON-BINARY".
+Remove records where minAge or maxAge is NULL, negative, or minAge > maxAge. Also remove records where maxAge > 120.
+Remove records where population is NULL, nonnumeric, or <= 0.
+Convert minAge, maxAge, population, and year into integers. Remove records with invalid numeric values.
+Remove records where stateName or countyName is NULL or empty.
+Remove duplicate records based on all eight original columns after cleansing.
+Create ageGroup:
+maxAge <= 17 → CHILD
+minAge >= 18 and maxAge <= 35 → YOUNG_ADULT
+minAge >= 36 and maxAge <= 59 → ADULT
+minAge >= 60 → SENIOR
+Otherwise → MIXED_AGE_GROUP
+Create populationCategory:
+population < 10000 → LOW
+10000–49999 → MEDIUM
+50000–99999 → HIGH
+population >= 100000 → VERY_HIGH
+Create ageRange as maxAge - minAge.
+Create adjustedPopulation:
+For year 2023 and population > 100000, increase population by 10%.
+For year 2022 and population < 50000, increase population by 5%.
+Otherwise, retain the original population.
+Round the result to the nearest integer.
+Retain only records where year >= 2022.
+Write the final transformed data into hello.silver.us_population using truncate-insert, ensuring no duplicate accumulation on reruns.
+has context menu
